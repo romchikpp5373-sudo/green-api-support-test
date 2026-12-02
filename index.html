@@ -161,9 +161,11 @@
         invalid("token", "Проверьте apiTokenInstance из личного кабинета.");
       }
       const host = readUrl("host", value("host") || defaultHost, ["https:"]);
-      if (!/^(?:[a-z0-9-]+\.)*green-api\.com$/.test(host.hostname) ||
-          host.port || host.pathname !== "/" || host.search || host.hash) {
-        invalid("host", "Укажите HTTPS-хост green-api.com из личного кабинета.");
+      if (!/^(?:[a-z0-9-]+\.)*green-?api\.com$/.test(host.hostname)) {
+        invalid("host", "Укажите HTTPS-хост GREEN-API из личного кабинета (green-api.com или greenapi.com).");
+      }
+      if (host.port || host.pathname !== "/" || host.search || host.hash) {
+        invalid("host", "Вставьте только apiUrl из личного кабинета, без пути к методу и параметров.");
       }
       return { id, token, host: host.origin };
     }
