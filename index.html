@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Консоль GREEN-API</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 16px/1.5 system-ui, sans-serif;
+      color: #172a24;
+      background: #f1f5f2;
+      --green: #086347;
+      --border: #baccc3;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 1080px; margin: auto; padding: 26px 28px; }
+    header { margin-bottom: 18px; }
+    h1 { margin: 0; font-size: clamp(26px, 4vw, 36px); letter-spacing: -.035em; }
+    header p { margin: 3px 0 0; color: #496258; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 20px; }
+    .panel { padding: 18px; background: #fff; border: 1px solid #d5e0d9; border-radius: 12px; }
+    form, .output { display: flex; flex-direction: column; min-width: 0; }
+    fieldset { display: grid; gap: 8px; min-width: 0; padding: 0; margin: 0; border: 0; }
+    fieldset + fieldset { margin-top: 14px; padding-top: 8px; }
+    legend { padding: 0; font-weight: 700; margin-bottom: 6px; }
+    fieldset + fieldset legend { width: 100%; padding-top: 10px; border-top: 1px solid #dce5df; margin-bottom: 0; }
+    label { display: block; font-size: .875rem; font-weight: 600; }
+    input, textarea, button { width: 100%; font: inherit; }
+    input, textarea { padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; color: inherit; background: #fff; }
+    label + input, label + textarea { margin-top: 3px; }
+    input::placeholder, textarea::placeholder { color: #5a7066; opacity: 1; }
+    textarea { resize: vertical; }
+    button { border: 1px solid var(--green); border-radius: 6px; min-height: 40px; padding: 7px 8px; color: #fff; background: var(--green); cursor: pointer; font-family: ui-monospace, monospace; font-size: .875rem; font-weight: 600; }
+    .read button { color: var(--green); background: #edf7f0; }
+    button:hover:enabled { color: #fff; background: #064b37; }
+    button:disabled { opacity: .65; cursor: wait; }
+    :focus-visible { outline: 3px solid #3c8767; outline-offset: 2px; }
+    details { font-size: .875rem; color: #496258; }
+    summary { cursor: pointer; }
+    details > div { margin-top: 8px; }
+    .read { display: grid; gap: 8px; }
+    .output label { font-size: 1rem; font-weight: 700; }
+    #status { color: #496258; display: block; min-height: 22px; margin: 5px 0 12px; font-size: .875rem; overflow-wrap: anywhere; }
+    #status[data-error] { color: #a22d22; }
+    #response { flex: 1; min-height: 240px; padding: 14px; background: #f6f9f7; font: .875rem/1.6 ui-monospace, Consolas, monospace; }
+    @media (max-width: 740px) {
+      main { padding: 24px 14px; }
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+      #response { min-height: 200px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Консоль GREEN-API</h1>
+      <p>Проверка инстанса и отправка сообщений в WhatsApp</p>
+    </header>
+    <div class="workspace">
+      <form class="panel" autocomplete="off" novalidate>
+        <fieldset>
+          <legend>Подключение</legend>
+          <div>
+            <label for="instance">idInstance</label>
+            <input id="instance" inputmode="numeric" spellcheck="false" required>
+          </div>
+          <div>
+            <label for="token">apiTokenInstance</label>
+            <input id="token" type="password" autocomplete="off" required>
+          </div>
+          <details>
+            <summary>Хост API</summary>
+            <div>
+              <label for="host">apiUrl из личного кабинета</label>
+              <input id="host" type="url" placeholder="https://api.green-api.com" spellcheck="false">
+            </div>
+          </details>
+          <div class="read">
+            <button type="submit" value="getSettings">getSettings</button>
+            <button type="submit" value="getStateInstance">getStateInstance</button>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Сообщение</legend>
+          <div>
+            <label for="message-phone">Номер получателя</label>
+            <input id="message-phone" type="tel" placeholder="+7 999 123-45-67">
+          </div>
+          <div>
+            <label for="message">Текст сообщения</label>
+            <textarea id="message" rows="2" maxlength="20000" placeholder="Привет!"></textarea>
+          </div>
+          <button type="submit" value="sendMessage">sendMessage</button>
+        </fieldset>
+        <fieldset>
+          <legend>Файл по ссылке</legend>
+          <div>
+            <label for="file-phone">Номер получателя</label>
+            <input id="file-phone" type="tel" placeholder="+7 999 123-45-67">
+          </div>
+          <div>
+            <label for="file-url">Прямая ссылка на файл</label>
+            <input id="file-url" type="url" placeholder="https://example.com/image.png" spellcheck="false">
+          </div>
+          <details id="file-options">
+            <summary>Имя файла</summary>
+            <div>
+              <label for="file-name">Имя с расширением</label>
+              <input id="file-name" placeholder="image.png">
+            </div>
+          </details>
+          <button type="submit" value="sendFileByUrl">sendFileByUrl</button>
+        </fieldset>
+      </form>
+      <section class="panel output" aria-labelledby="response-label">
+        <label id="response-label" for="response">Ответ</label>
+        <output id="status" role="status">Выберите метод, чтобы увидеть результат.</output>
+        <textarea id="response" readonly spellcheck="false" aria-describedby="status"></textarea>
+      </section>
+    </div>
+  </main>
+  <script>
+    const form = document.querySelector("form");
+    const buttons = [...form.querySelectorAll("button")];
+    const responseField = document.querySelector("#response");
+    const status = document.querySelector("#status");
+    const field = (id) => document.getElementById(id);
+    const value = (id) => field(id).value.trim();
+    const defaultHost = "https://api.green-api.com";
+    let busy = false;
+
+    function invalid(id, text) {
+      const input = field(id);
+      if (input.closest("details")) input.closest("details").open = true;
+      input.setAttribute("aria-invalid", "true");
+      input.focus();
+      throw new Error(text);
+    }
+
+    function readUrl(id, raw, protocols) {
+      let url;
+      try {
+        url = new URL(raw);
+      } catch {
+        invalid(id, "Укажите полный URL с протоколом.");
+      }
+      if (!protocols.includes(url.protocol) || url.username || url.password) {
+        invalid(id, "Укажите URL с допустимым протоколом и без логина или пароля.");
+      }
+      return url;
+    }
+
+    function getConnection() {
+      const id = value("instance");
+      const token = value("token");
+      if (!/^\d+$/.test(id)) invalid("instance", "Укажите цифровой idInstance из личного кабинета.");
+      if (!/^[a-z0-9._~-]+$/i.test(token) || token === "." || token === "..") {
+        invalid("token", "Проверьте apiTokenInstance из личного кабинета.");
+      }
+      const host = readUrl("host", value("host") || defaultHost, ["https:"]);
+      if (!/^(?:[a-z0-9-]+\.)*green-api\.com$/.test(host.hostname) ||
+          host.port || host.pathname !== "/" || host.search || host.hash) {
+        invalid("host", "Укажите HTTPS-хост green-api.com из личного кабинета.");
+      }
+      return { id, token, host: host.origin };
+    }
+
+    function chatId(id) {
+      const number = value(id).replace(/[\s()-]/g, "");
+      if (!/^\+?[1-9]\d{6,14}$/.test(number)) {
+        invalid(id, "Укажите номер получателя в международном формате с кодом страны.");
+      }
+      return number.replace(/^\+/, "") + "@c.us";
+    }
+
+    function requestBody(method) {
+      if (method === "sendMessage") {
+        const recipient = chatId("message-phone");
+        if (!value("message")) invalid("message", "Введите текст сообщения.");
+        return { chatId: recipient, message: field("message").value };
+      }
+      if (method === "sendFileByUrl") {
+        const recipient = chatId("file-phone");
+        const urlFile = value("file-url");
+        const url = readUrl("file-url", urlFile, ["https:", "http:"]);
+        const pathName = url.pathname.split("/").pop();
+        let derivedName = pathName;
+        try {
+          derivedName = decodeURIComponent(pathName);
+        } catch {
+          // A filename can still be supplied manually.
+        }
+        const fileName = value("file-name") || derivedName;
+        if (!/^[^/\\\u0000-\u001f]+\.[a-z0-9]+$/i.test(fileName) || fileName.startsWith(".")) {
+          invalid("file-name", "Укажите имя файла с расширением, например image.png.");
+        }
+        return { chatId: recipient, urlFile, fileName };
+      }
+      return undefined;
+    }
+
+    function showStatus(text, error = false) {
+      status.textContent = text;
+      status.toggleAttribute("data-error", error);
+    }
+
+    function formatResponse(raw, token) {
+      let body = raw;
+      try {
+        body = JSON.stringify(JSON.parse(raw), null, 2);
+      } catch {
+        // Plain-text responses are displayed as received.
+      }
+      return body.replaceAll(token, "[скрыто]");
+    }
+
+    form.addEventListener("input", (event) => event.target.removeAttribute("aria-invalid"));
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (busy) return;
+      const method = event.submitter?.value;
+      if (!buttons.some((button) => button.value === method)) return;
+
+      let connection, payload;
+      try {
+        connection = getConnection();
+        payload = requestBody(method);
+      } catch (error) {
+        showStatus(error.message, true);
+        return;
+      }
+
+      busy = true;
+      buttons.forEach((button) => { button.disabled = true; });
+      responseField.value = "";
+      showStatus(method + " · запрос выполняется…");
+      const signal = AbortSignal.timeout(20000);
+      try {
+        const { host, id, token } = connection;
+        const url = `${host}/waInstance${id}/${method}/${encodeURIComponent(token)}`;
+        const options = { method: payload ? "POST" : "GET", signal, cache: "no-store",
+          credentials: "omit", redirect: "error", referrerPolicy: "no-referrer" };
+        if (payload) {
+          options.headers = { "Content-Type": "application/json" };
+          options.body = JSON.stringify(payload);
+        }
+        const response = await fetch(url, options);
+        responseField.value = formatResponse(await response.text(), token);
+        showStatus(method + " · HTTP " + response.status +
+          (response.ok && payload ? " · запрос принят API" : ""), !response.ok);
+      } catch {
+        showStatus(signal.aborted ? "Время ожидания ответа истекло." :
+          "Не удалось получить ответ. Проверьте соединение и хост API.", true);
+        if (payload) responseField.value = "Проверьте чат перед повторной отправкой.";
+      } finally {
+        busy = false;
+        buttons.forEach((button) => { button.disabled = false; });
+      }
+    });
+  </script>
+</body>
+</html>
